@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สุคนธีรวิทย์ - ระบบเช็คการส่งงาน</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 0; color: #333; background: url("school.jpg") no-repeat center center fixed; background-size: cover; }
+    body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(102, 0, 153, 0.7); z-index: -1; }
+    nav { background: #660099; padding: 1rem; display: flex; justify-content: space-between; align-items: center; color: white; flex-wrap: wrap; }
+    nav h1 { margin: 0; font-size: 1.2rem; }
+    nav button { background: #ffcc00; color: #660099; border: none; padding: 0.5rem 1rem; border-radius: 20px; cursor: pointer; font-weight: bold; }
+    nav button:hover { background: #ffe680; }
+    .table-section { margin: 1rem; padding: 1rem; background: white; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 500px; }
+    th, td { padding: 0.8rem; border-bottom: 1px solid #ddd; text-align: center; font-size: 0.9rem; }
+    th { background: #660099; color: #ffcc00; }
+    #teacherPanel { display: none; margin: 1rem; padding: 1rem; background: #fff3cd; border-radius: 10px; }
+    input, select, textarea { padding: 0.6rem; margin: 0.3rem 0; width: 100%; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+    button { padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; }
+    .edit-btn { background: #3399ff; color: white; }
+    .delete-btn { background: #cc0000; color: white; }
+    .filter-panel { margin: 1rem; padding: 1rem; background: #f9f9f9; border-radius: 12px; box-shadow: 0 3px 6px rgba(0,0,0,0.1); }
+    .filter-panel input { max-width: 300px; display: block; margin-bottom: 0.5rem; }
+    .filter-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .filter-buttons button { flex: 1; min-width: 100px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>สุคนธีรวิทย์ - ระบบเช็คการส่งงาน</h1>
+  <button onclick="showLogin()">เข้าสู่ระบบครู</button>
+</nav>
+
+<!-- 🔍 แผงค้นหาและปุ่มลัด -->
+<div class="filter-panel">
+  <h3>🔍 ค้นหา / กรองข้อมูล</h3>
+  <input type="text" id="searchBox" placeholder="พิมพ์ชื่อนักเรียน..." onkeyup="applyFilters()">
+
+  <h4>📚 เลือกวิชา:</h4>
+  <div class="filter-buttons">
+    <button onclick="filterBySubject('all')">ทั้งหมด</button>
+    <button onclick="filterBySubject('คณิตศาสตร์')">คณิตศาสตร์</button>
+    <button onclick="filterBySubject('วิทยาศาสตร์')">วิทยาศาสตร์</button>
+    <button onclick="filterBySubject('ภาษาไทย')">ภาษาไทย</button>
+    <button onclick="filterBySubject('อังกฤษ')">อังกฤษ</button>
+  </div>
+
+  <h4>🏫 เลือกเทอม:</h4>
+  <div class="filter-buttons">
+    <button onclick="filterByTerm('all')">ทั้งหมด</button>
+    <button onclick="filterByTerm('1')">เทอม 1</button>
+    <button onclick="filterByTerm('2')">เทอม 2</button>
+  </div>
+</div>
+
+<div id="teacherPanel">
+  <h3>โหมดครู</h3>
+  <input type="hidden" id="editIndex">
+  <label>ชื่อนักเรียน:</label>
+  <input type="text" id="studentName" placeholder="กรอกชื่อนักเรียน">
+  <label>วิชา:</label>
+  <select id="subject">
+    <option>คณิตศาสตร์</option>
+    <option>วิทยาศาสตร์</option>
+    <option>ภาษาไทย</option>
+    <option>อังกฤษ</option>
+  </select>
+  <label>เทอม:</label>
+  <select id="term">
+    <option value="1">เทอม 1</option>
+    <option value="2">เทอม 2</option>
+  </select>
+  <label>วันที่ส่ง / ครบกำหนด:</label>
+  <input type="date" id="dueDate">
+  <label>สถานะ:</label>
+  <select id="status">
+    <option>✅ ส่งแล้ว</option>
+    <option>❌ ยังไม่ส่ง</option>
+    <option>⏳ ส่งช้า</option>
+  </select>
+  <label>สาเหตุ:</label>
+  <textarea id="reason" placeholder="กรอกสาเหตุ"></textarea>
+  <button onclick="saveRecord()">บันทึก</button>
+  <button onclick="logout()">ออกจากโหมดครู</button>
+</div>
+
+<!-- ตารางแยกตามสถานะ -->
+<div class="table-section">
+  <h3>✅ ตาราง: ส่งแล้ว</h3>
+  <table id="sentTable">
+    <thead>
+      <tr>
+        <th>ชื่อนักเรียน</th><th>วิชา</th><th>เทอม</th><th>วันที่</th><th>สถานะ</th><th>สาเหตุ</th><th>การจัดการ</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="table-section">
+  <h3>❌ ตาราง: ยังไม่ส่ง</h3>
+  <table id="notSentTable">
+    <thead>
+      <tr>
+        <th>ชื่อนักเรียน</th><th>วิชา</th><th>เทอม</th><th>วันที่</th><th>สถานะ</th><th>สาเหตุ</th><th>การจัดการ</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="table-section">
+  <h3>⏳ ตาราง: ส่งช้า</h3>
+  <table id="lateTable">
+    <thead>
+      <tr>
+        <th>ชื่อนักเรียน</th><th>วิชา</th><th>เทอม</th><th>วันที่</th><th>สถานะ</th><th>สาเหตุ</th><th>การจัดการ</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div style="text-align:center; margin:2rem 0; font-size:1.1rem;">
+  <b>ลิงก์เข้าใช้งานเว็บ:</b><br>
+  <a href="https://yourusername.github.io/checkwork-sukhon/Test_6.html" style="color:#660099; text-decoration:underline;">check sukhon</a>
+</div>
+
+<script>
+  const teacherPassword = "1234";
+  let records = JSON.parse(localStorage.getItem("records")) || [];
+  let currentSubject = "all";
+  let currentTerm = "all";
+  let isTeacherMode = false;
+
+  function showLogin() {
+    const pass = prompt("กรุณากรอกรหัสครู:");
+    if (pass === teacherPassword) {
+      document.getElementById('teacherPanel').style.display = 'block';
+      isTeacherMode = true;
+      renderTables();
+    } else if (pass) {
+      alert("รหัสไม่ถูกต้อง!");
+    }
+  }
+  function logout() {
+    document.getElementById('teacherPanel').style.display = 'none';
+    isTeacherMode = false;
+    renderTables();
+  }
+
+  function saveRecord() {
+    const name = document.getElementById('studentName').value.trim();
+    const subject = document.getElementById('subject').value;
+    const term = document.getElementById('term').value;
+    const dueDate = document.getElementById('dueDate').value;
+    const status = document.getElementById('status').value;
+    const reason = document.getElementById('reason').value.trim() || "-";
+
+    if (!name || !dueDate) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
+
+    const editIndex = document.getElementById('editIndex').value;
+    if (editIndex) {
+      records[editIndex] = { name, subject, term, dueDate, status, reason };
+      document.getElementById('editIndex').value = "";
+    } else {
+      records.push({ name, subject, term, dueDate, status, reason });
+    }
+    localStorage.setItem("records", JSON.stringify(records));
+    document.getElementById("searchBox").value = ""; // เคลียร์ช่องค้นหา
+    currentSubject = "all"; // รีเซ็ตตัวกรองวิชา
+    currentTerm = "all";    // รีเซ็ตตัวกรองเทอม
+    renderTables();
+    clearForm();
+  }
+
+  function renderTables() {
+    ["sentTable","notSentTable","lateTable"].forEach(id=>{
+      document.querySelector("#"+id+" tbody").innerHTML = "";
+    });
+
+    records.forEach((rec, i) => {
+      if (currentSubject !== "all" && rec.subject !== currentSubject) return;
+      if (currentTerm !== "all" && rec.term !== currentTerm) return;
+      if (!rec.name.toLowerCase().includes(document.getElementById("searchBox").value.toLowerCase())) return;
+
+      let tbody;
+      if (rec.status.includes("ส่งแล้ว")) tbody = document.querySelector("#sentTable tbody");
+      else if (rec.status.includes("ยังไม่ส่ง")) tbody = document.querySelector("#notSentTable tbody");
+      else if (rec.status.includes("ส่งช้า")) tbody = document.querySelector("#lateTable tbody");
+
+      const row = tbody.insertRow();
+      row.insertCell().innerText = rec.name;
+      row.insertCell().innerText = rec.subject;
+      row.insertCell().innerText = rec.term;
+      row.insertCell().innerText = rec.dueDate;
+      row.insertCell().innerText = rec.status;
+      row.insertCell().innerText = rec.reason;
+      const actions = row.insertCell();
+      if (isTeacherMode) {
+        actions.innerHTML = `
+          <button class="edit-btn" onclick="editRecord(${i})">แก้ไข</button>
+          <button class="delete-btn" onclick="deleteRecord(${i})">ลบ</button>
+        `;
+      } else {
+        actions.innerHTML = "-";
+      }
+    });
+  }
+
+  function editRecord(index) {
+    const rec = records[index];
+    document.getElementById('studentName').value = rec.name;
+    document.getElementById('subject').value = rec.subject;
+    document.getElementById('term').value = rec.term;
+    document.getElementById('dueDate').value = rec.dueDate;
+    document.getElementById('status').value = rec.status;
+    document.getElementById('reason').value = rec.reason === "-" ? "" : rec.reason;
+    document.getElementById('editIndex').value = index;
+    document.getElementById('teacherPanel').style.display = 'block';
+  }
+
+  function deleteRecord(index) {
+    if (confirm("คุณแน่ใจว่าจะลบข้อมูลนี้?")) {
+      records.splice(index, 1);
+      localStorage.setItem("records", JSON.stringify(records));
+      renderTables();
+    }
+  }
+
+  function clearForm() {
+    document.getElementById('studentName').value = "";
+    document.getElementById('dueDate').value = "";
+    document.getElementById('reason').value = "";
+    document.getElementById('editIndex').value = "";
+  }
+
+  function applyFilters() { renderTables(); }
+  function filterBySubject(subj) { currentSubject = subj; renderTables(); }
+  function filterByTerm(term) { currentTerm = term; renderTables(); }
+
+  // โหลดข้อมูลตอนเปิดเว็บ
+  renderTables();
+</script>
+</body>
+</html>
